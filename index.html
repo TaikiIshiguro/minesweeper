@@ -21,6 +21,7 @@
       --cell-border-light: #ffffff;
       --cell-border-dark: #75839a;
       --danger: #d50000;
+      --flag-mode: #d50000;
     }
 
     * { box-sizing: border-box; }
@@ -41,9 +42,11 @@
       gap: 8px;
       padding: 8px 12px;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
     }
 
+    /* ---------- ヘッダー ---------- */
     .app-header {
       display: flex;
       flex-wrap: wrap;
@@ -101,6 +104,19 @@
       outline-offset: 2px;
     }
 
+    .icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 40px;
+      padding: 0;
+      background: var(--surface);
+      color: var(--primary);
+    }
+
+    .icon-button:hover { background: #e8ebf7; }
+    .icon-button svg { width: 24px; height: 24px; }
+
+    /* ---------- ステータスバー ---------- */
     .statusbar {
       display: flex;
       flex-wrap: wrap;
@@ -116,6 +132,48 @@
     .statusbar strong { min-width: 3ch; display: inline-block; }
     #message { margin-left: auto; font-weight: 700; }
 
+    .lives {
+      display: inline-flex;
+      gap: 3px;
+      vertical-align: middle;
+      margin-left: 3px;
+    }
+
+    .heart {
+      width: 20px;
+      height: 20px;
+      display: inline-block;
+    }
+
+    .heart svg { width: 100%; height: 100%; display: block; }
+
+    /* 開く／フラグ 切替 */
+    .mode-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mode-toggle button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 4px 12px;
+      border: 0;
+      border-radius: 0;
+      background: var(--surface);
+      color: var(--subtext);
+    }
+
+    .mode-toggle button + button { border-left: 1px solid var(--border); }
+    .mode-toggle button:hover { background: #eef0f5; }
+    .mode-toggle button svg { width: 20px; height: 20px; }
+    .mode-toggle button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+    .mode-toggle button.flag-btn[aria-pressed="true"] { background: var(--flag-mode); }
+
+    /* ---------- 盤面 ---------- */
     #viewport {
       position: relative;
       flex: 1 1 0;
@@ -127,9 +185,22 @@
       cursor: grab;
       touch-action: none;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: box-shadow 0.15s;
     }
 
     #viewport.dragging { cursor: grabbing; }
+    #viewport.flag-mode { box-shadow: inset 0 0 0 3px var(--flag-mode); }
+    #viewport.shake { animation: shake 0.35s; }
+
+    @keyframes shake {
+      0%, 100% { translate: 0 0; }
+      20% { translate: -6px 0; }
+      40% { translate: 6px 0; }
+      60% { translate: -4px 0; }
+      80% { translate: 4px 0; }
+    }
 
     #board {
       position: absolute;
@@ -148,6 +219,7 @@
     .cell {
       width: var(--cell);
       height: var(--cell);
+      min-height: 0;
       display: grid;
       place-items: center;
       overflow: hidden;
@@ -167,6 +239,7 @@
     }
 
     .cell:hover:not(.open) { background: #c8d8ee; }
+    #viewport.flag-mode .cell:hover:not(.open) { background: #f6d3d3; }
     .cell:focus-visible { position: relative; z-index: 2; outline-offset: -3px; }
 
     .cell.open {
@@ -194,27 +267,123 @@
     .n7 { color: #1a1a1a; }
     .n8 { color: #666; }
 
-
-    .lives {
-      display: inline-flex;
-      gap: 3px;
-      vertical-align: middle;
-      margin-left: 3px;
-    }
-
-    .heart {
-      width: 20px;
-      height: 20px;
-      display: inline-block;
-    }
-
-    .heart svg { width: 100%; height: 100%; display: block; }
-
     .help {
       margin: 0;
       flex: 0 0 auto;
       color: var(--subtext);
       font-size: 0.82rem;
+    }
+
+    /* ---------- クリア演出 ---------- */
+    #clearDialog {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 16px;
+      border: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    #clearDialog[open] { display: grid; place-items: center; }
+    #clearDialog::backdrop { background: rgb(10 20 60 / 45%); }
+
+    #confetti {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .clear-card {
+      position: relative;
+      width: min(420px, 100%);
+      max-height: 100%;
+      overflow: auto;
+      padding: 24px 24px 20px;
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 18px 50px rgb(0 0 0 / 35%);
+      text-align: center;
+      animation: pop-in 0.5s cubic-bezier(0.18, 1.4, 0.4, 1) both;
+    }
+
+    @keyframes pop-in {
+      from { opacity: 0; transform: scale(0.6) translateY(30px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .clear-card h2 {
+      margin: 0 0 4px;
+      font-size: 2rem;
+      letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #0017c1, #d50000, #e8a200, #087f23);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .clear-time {
+      margin: 8px 0 4px;
+      font-size: 2.6rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .new-record {
+      display: inline-block;
+      margin: 0 0 8px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #e8a200;
+      color: #1a1a1a;
+      font-size: 0.85rem;
+      font-weight: 800;
+      animation: pulse 1s ease-in-out infinite alternate;
+    }
+
+    .new-record[hidden] { display: none; }
+
+    @keyframes pulse {
+      to { transform: scale(1.08); }
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 16px;
+      margin: 12px 0 18px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: var(--bg);
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats dt { color: var(--subtext); font-size: 0.88rem; font-weight: 700; white-space: nowrap; }
+    .stats dd { margin: 0; text-align: right; font-weight: 700; }
+
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .dialog-actions button { flex: 1 1 0; white-space: nowrap; padding-inline: 10px; }
+
+    .dialog-actions .secondary {
+      background: var(--surface);
+      color: var(--primary);
+    }
+
+    .dialog-actions .secondary:hover { background: #e8ebf7; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .clear-card, .new-record, #viewport.shake { animation: none; }
     }
 
     @media (max-width: 680px) {
@@ -244,6 +413,7 @@
       <label for="lifeInput">ライフ（1～10）</label>
       <input id="lifeInput" type="number" min="1" max="10" value="3" inputmode="numeric">
     </div>
+    <button id="soundToggle" class="icon-button" type="button" aria-pressed="true" aria-label="効果音" title="効果音のオン／オフ"></button>
     <button id="newGame" type="button">新しいゲーム</button>
   </header>
 
@@ -251,103 +421,329 @@
     <span>地雷: <strong id="mineCount">0</strong></span>
     <span>フラグ: <strong id="flagCount">0</strong></span>
     <span>残り: <strong id="remainingCount">0</strong></span>
-    <span class="lives-wrap" aria-label="残りライフ">ライフ: <span id="lives" class="lives"></span></span>
+    <span>時間: <strong id="timer">0:00</strong></span>
+    <span id="livesWrap" aria-label="残りライフ">ライフ: <span id="lives" class="lives"></span></span>
+    <div class="mode-toggle" role="group" aria-label="クリック・タップの操作">
+      <button id="modeOpen" type="button" aria-pressed="true" title="クリック・タップでマスを開く（F キーで切替）"></button>
+      <button id="modeFlag" class="flag-btn" type="button" aria-pressed="false" title="クリック・タップでフラグを立てる（F キーで切替）"></button>
+    </div>
     <span id="message" aria-live="polite">最初のマスを開いてください</span>
   </section>
 
-  <main id="viewport" aria-label="マインスイーパー盤面。ホイールで拡大縮小、ドラッグで移動できます。">
+  <main id="viewport" aria-label="マインスイーパー盤面。ホイールやピンチで拡大縮小、ドラッグで移動できます。">
     <div id="board" role="grid" aria-label="ゲーム盤"></div>
   </main>
 
-  <p class="help">左クリック: マスを開く／右クリック: フラグ／ホイール: 拡大・縮小／ドラッグ: 表示範囲を移動</p>
+  <p class="help">左クリック／タップ: 選択中のモードで操作（開く・フラグ）／右クリック: もう一方の操作／F キー: モード切替／ホイール・ピンチ: 拡大縮小／ドラッグ: 表示範囲を移動</p>
+
+  <dialog id="clearDialog" aria-labelledby="clearTitle">
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="clear-card">
+      <h2 id="clearTitle">CLEAR!</h2>
+      <div class="clear-time" id="clearTime">0:00.0</div>
+      <p class="new-record" id="newRecord" hidden>自己ベスト更新！</p>
+      <dl class="stats" id="clearStats"></dl>
+      <div class="dialog-actions">
+        <button id="dialogClose" class="secondary" type="button">盤面を見る</button>
+        <button id="dialogRetry" type="button">もう一度遊ぶ</button>
+      </div>
+    </div>
+  </dialog>
 
   <script>
     (() => {
       'use strict';
 
+      /* =========================================================
+       * 定数・アイコン
+       * ======================================================= */
       const CELL_SIZE = 32;
       const MIN_SCALE = 0.2;
       const MAX_SCALE = 4;
       const SAFE_RADIUS = 1;
-
-      const flagSvg = `
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M9 27h15" fill="none" stroke="#243247" stroke-width="3" stroke-linecap="round"/>
-          <path d="M12 27V5" fill="none" stroke="#243247" stroke-width="3" stroke-linecap="round"/>
-          <path d="M13 6h13l-4 6 4 6H13z" fill="#d50000" stroke="#9b0000" stroke-width="1.5" stroke-linejoin="round"/>
-        </svg>`;
-
-      const mineSvg = `
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-          <g stroke="#151b23" stroke-width="2.5" stroke-linecap="round">
-            <path d="M16 3v5M16 24v5M3 16h5M24 16h5M7 7l4 4M21 21l4 4M25 7l-4 4M11 21l-4 4"/>
-          </g>
-          <circle cx="16" cy="16" r="8" fill="#222b36"/>
-          <circle cx="13.2" cy="13" r="2.2" fill="#fff" opacity=".8"/>
-        </svg>`;
-
-      const crossSvg = `
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M7 7l18 18M25 7L7 25" stroke="#d50000" stroke-width="4" stroke-linecap="round"/>
-        </svg>`;
-
-      const els = {
-        rows: document.getElementById('rows'),
-        cols: document.getElementById('cols'),
-        mineRate: document.getElementById('mineRate'),
-        lifeInput: document.getElementById('lifeInput'),
-        newGame: document.getElementById('newGame'),
-        mineCount: document.getElementById('mineCount'),
-        flagCount: document.getElementById('flagCount'),
-        remainingCount: document.getElementById('remainingCount'),
-        lives: document.getElementById('lives'),
-        message: document.getElementById('message'),
-        viewport: document.getElementById('viewport'),
-        board: document.getElementById('board')
+      const DRAG_THRESHOLD = 5;
+      const STORAGE_KEY = {
+        sound: 'minesweeper.sound',
+        best: 'minesweeper.best'
       };
 
-      let rows = 16;
-      let cols = 30;
-      let mineTotal = 0;
-      let cells = [];
-      let firstMove = true;
-      let gameOver = false;
-      let openedCount = 0;
-      let flagCount = 0;
-      let maxLives = 3;
-      let lives = 3;
-      let scale = 1;
-      let translateX = 0;
-      let translateY = 0;
-      let drag = null;
-      let suppressClickUntil = 0;
+      const LIMITS = {
+        rows: { min: 5, max: 60, fallback: 16 },
+        cols: { min: 5, max: 80, fallback: 30 },
+        mineRate: { min: 5, max: 35, fallback: 16 },
+        lives: { min: 1, max: 10, fallback: 3 }
+      };
 
-      function clamp(value, min, max) {
-        return Math.min(max, Math.max(min, value));
-      }
+      const ICON = {
+        flag: `
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M9 27h15" fill="none" stroke="#243247" stroke-width="3" stroke-linecap="round"/>
+            <path d="M12 27V5" fill="none" stroke="#243247" stroke-width="3" stroke-linecap="round"/>
+            <path d="M13 6h13l-4 6 4 6H13z" fill="#d50000" stroke="#9b0000" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>`,
+        mine: `
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <g stroke="#151b23" stroke-width="2.5" stroke-linecap="round">
+              <path d="M16 3v5M16 24v5M3 16h5M24 16h5M7 7l4 4M21 21l4 4M25 7l-4 4M11 21l-4 4"/>
+            </g>
+            <circle cx="16" cy="16" r="8" fill="#222b36"/>
+            <circle cx="13.2" cy="13" r="2.2" fill="#fff" opacity=".8"/>
+          </svg>`,
+        cross: `
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M7 7l18 18M25 7L7 25" stroke="#d50000" stroke-width="4" stroke-linecap="round"/>
+          </svg>`,
+        heart: active => `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21s-7.2-4.5-9.5-9C.6 8.4 2.6 4.5 6.5 4.1c2.2-.2 4.1.9 5.5 2.7 1.4-1.8 3.3-2.9 5.5-2.7 3.9.4 5.9 4.3 4 7.9C19.2 16.5 12 21 12 21z"
+              fill="${active ? '#d50000' : '#a8a8a8'}" stroke="${active ? '#a40000' : '#777777'}" stroke-width="1"/>
+          </svg>`,
+        shovel: `
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 10l6-6M18 2l4 4"/>
+            <path d="M14 10l-1.5-1.5a2 2 0 0 0-2.8 0L4 14.2a2 2 0 0 0 0 2.8L7 20a2 2 0 0 0 2.8 0l5.7-5.7a2 2 0 0 0 0-2.8z"/>
+          </svg>`,
+        smallFlag: `
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 21V3"/><path d="M6 4h12l-3 4.5 3 4.5H6" fill="currentColor"/>
+          </svg>`,
+        soundOn: `
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+          </svg>`,
+        soundOff: `
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor"/>
+            <path d="M16 9l6 6M22 9l-6 6"/>
+          </svg>`
+      };
 
-      function safeInteger(input, min, max, fallback) {
+      const $ = id => document.getElementById(id);
+      const els = {
+        rows: $('rows'),
+        cols: $('cols'),
+        mineRate: $('mineRate'),
+        lifeInput: $('lifeInput'),
+        newGame: $('newGame'),
+        soundToggle: $('soundToggle'),
+        mineCount: $('mineCount'),
+        flagCount: $('flagCount'),
+        remainingCount: $('remainingCount'),
+        timer: $('timer'),
+        lives: $('lives'),
+        livesWrap: $('livesWrap'),
+        modeOpen: $('modeOpen'),
+        modeFlag: $('modeFlag'),
+        message: $('message'),
+        viewport: $('viewport'),
+        board: $('board'),
+        clearDialog: $('clearDialog'),
+        clearTime: $('clearTime'),
+        clearStats: $('clearStats'),
+        newRecord: $('newRecord'),
+        dialogClose: $('dialogClose'),
+        dialogRetry: $('dialogRetry'),
+        confetti: $('confetti')
+      };
+
+      /* =========================================================
+       * ユーティリティ
+       * ======================================================= */
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+      function readInteger(input, { min, max, fallback }) {
         const n = Number.parseInt(input.value, 10);
         const value = Number.isFinite(n) ? clamp(n, min, max) : fallback;
         input.value = value;
         return value;
       }
 
-      function createGame() {
-        rows = safeInteger(els.rows, 5, 60, 16);
-        cols = safeInteger(els.cols, 5, 80, 30);
-        const mineRate = safeInteger(els.mineRate, 5, 35, 16);
-        maxLives = safeInteger(els.lifeInput, 1, 10, 3);
-        lives = maxLives;
-        mineTotal = Math.max(1, Math.floor(rows * cols * mineRate / 100));
+      /** ミリ秒を「m:ss」または「m:ss.s」形式にする。 */
+      function formatTime(ms, withTenths = false) {
+        const totalTenths = Math.floor(ms / 100);
+        const minutes = Math.floor(totalTenths / 600);
+        const seconds = Math.floor(totalTenths / 10) % 60;
+        const base = `${minutes}:${String(seconds).padStart(2, '0')}`;
+        return withTenths ? `${base}.${totalTenths % 10}` : base;
+      }
 
+      const storage = {
+        get(key, fallback) {
+          try {
+            const raw = localStorage.getItem(key);
+            return raw === null ? fallback : JSON.parse(raw);
+          } catch {
+            return fallback;
+          }
+        },
+        set(key, value) {
+          try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 保存不可の環境では無視 */ }
+        }
+      };
+
+      /* =========================================================
+       * 効果音
+       * Windows 上でローカルファイルとして開いた場合は
+       * C:\Windows\Media の標準サウンドを使い、
+       * 読み込めない環境では Web Audio で控えめな合成音を鳴らす。
+       * ======================================================= */
+      const sound = (() => {
+        const SYSTEM_FILES = {
+          open: 'Windows Navigation Start.wav',
+          flag: 'Windows Menu Command.wav',
+          unflag: 'Windows Menu Command.wav',
+          hit: 'Windows Exclamation.wav',
+          lose: 'Windows Critical Stop.wav',
+          win: 'tada.wav',
+          modeOn: 'Speech On.wav',
+          modeOff: 'Speech Off.wav'
+        };
+
+        // [周波数(Hz), 開始(秒), 長さ(秒), 波形, 音量]
+        const SYNTH = {
+          open: [[880, 0, 0.05, 'sine', 0.12]],
+          flag: [[660, 0, 0.06, 'triangle', 0.18], [990, 0.05, 0.08, 'triangle', 0.18]],
+          unflag: [[990, 0, 0.06, 'triangle', 0.18], [660, 0.05, 0.08, 'triangle', 0.18]],
+          hit: [[440, 0, 0.14, 'square', 0.08], [330, 0.12, 0.25, 'square', 0.08]],
+          lose: [[392, 0, 0.2, 'sawtooth', 0.08], [311, 0.18, 0.2, 'sawtooth', 0.08], [233, 0.36, 0.5, 'sawtooth', 0.08]],
+          win: [[523, 0, 0.15, 'triangle', 0.2], [659, 0.12, 0.15, 'triangle', 0.2], [784, 0.24, 0.15, 'triangle', 0.2], [1047, 0.36, 0.6, 'triangle', 0.22]],
+          modeOn: [[700, 0, 0.07, 'sine', 0.15], [1050, 0.07, 0.09, 'sine', 0.15]],
+          modeOff: [[1050, 0, 0.07, 'sine', 0.15], [700, 0.07, 0.09, 'sine', 0.15]]
+        };
+
+        let enabled = storage.get(STORAGE_KEY.sound, true) !== false;
+        let audioContext = null;
+        const samples = {};
+
+        const canUseSystemSounds = location.protocol === 'file:' && /Windows/i.test(navigator.userAgent);
+        if (canUseSystemSounds) {
+          for (const [name, file] of Object.entries(SYSTEM_FILES)) {
+            const audio = new Audio(`file:///C:/Windows/Media/${encodeURIComponent(file)}`);
+            audio.preload = 'auto';
+            const sample = { audio, ready: false };
+            audio.addEventListener('canplaythrough', () => { sample.ready = true; }, { once: true });
+            audio.addEventListener('error', () => { sample.ready = false; }, { once: true });
+            samples[name] = sample;
+          }
+        }
+
+        function playSynth(name) {
+          const notes = SYNTH[name];
+          if (!notes) return;
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioContext ??= new Ctx();
+          if (audioContext.state === 'suspended') audioContext.resume();
+          const now = audioContext.currentTime;
+          for (const [freq, start, duration, type, volume] of notes) {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.0001, now + start);
+            gain.gain.exponentialRampToValueAtTime(volume, now + start + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+            osc.connect(gain).connect(audioContext.destination);
+            osc.start(now + start);
+            osc.stop(now + start + duration + 0.02);
+          }
+        }
+
+        function play(name) {
+          if (!enabled) return;
+          const sample = samples[name];
+          if (sample?.ready) {
+            const audio = sample.audio.cloneNode();
+            audio.volume = 0.7;
+            audio.play().catch(() => playSynth(name));
+          } else {
+            playSynth(name);
+          }
+        }
+
+        return {
+          play,
+          get enabled() { return enabled; },
+          set enabled(value) {
+            enabled = value;
+            storage.set(STORAGE_KEY.sound, value);
+          }
+        };
+      })();
+
+      /* =========================================================
+       * ゲーム状態
+       * ======================================================= */
+      const game = {
+        rows: 16,
+        cols: 30,
+        mineRate: 16,
+        mineTotal: 0,
+        maxLives: 3,
+        lives: 3,
+        cells: [],
+        phase: 'ready', // ready | playing | won | lost
+        openedCount: 0,
+        flagCount: 0,
+        hits: 0,
+        actions: 0,
+        bbbv: 0,
+        startTime: 0,
+        endTime: 0,
+        timerId: 0,
+        flagMode: false,
+
+        get safeTotal() { return this.rows * this.cols - this.mineTotal; },
+        get isOver() { return this.phase === 'won' || this.phase === 'lost'; },
+        get elapsed() {
+          if (this.phase === 'ready') return 0;
+          return (this.isOver ? this.endTime : performance.now()) - this.startTime;
+        }
+      };
+
+      const view = { scale: 1, x: 0, y: 0 };
+
+      function cellPosition(cell) {
+        return `${cell.r + 1}行${cell.c + 1}列`;
+      }
+
+      function neighbors(index) {
+        const { rows, cols } = game;
+        const r = Math.floor(index / cols);
+        const c = index % cols;
+        const result = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) result.push(nr * cols + nc);
+          }
+        }
+        return result;
+      }
+
+      function createGame() {
+        stopTimer();
+        game.rows = readInteger(els.rows, LIMITS.rows);
+        game.cols = readInteger(els.cols, LIMITS.cols);
+        game.mineRate = readInteger(els.mineRate, LIMITS.mineRate);
+        game.maxLives = readInteger(els.lifeInput, LIMITS.lives);
+        game.lives = game.maxLives;
+
+        const { rows, cols } = game;
         // 初手周辺の最大9マスを必ず安全にできる数まで地雷数を制限する。
-        mineTotal = Math.min(mineTotal, rows * cols - 9);
-        cells = [];
-        firstMove = true;
-        gameOver = false;
-        openedCount = 0;
-        flagCount = 0;
+        game.mineTotal = clamp(Math.floor(rows * cols * game.mineRate / 100), 1, rows * cols - 9);
+        game.cells = [];
+        game.phase = 'ready';
+        game.openedCount = 0;
+        game.flagCount = 0;
+        game.hits = 0;
+        game.actions = 0;
+        game.bbbv = 0;
+        game.startTime = 0;
+        game.endTime = 0;
 
         els.board.replaceChildren();
         els.board.style.setProperty('--rows', rows);
@@ -363,67 +759,88 @@
             button.className = 'cell';
             button.dataset.index = String(r * cols + c);
             button.setAttribute('role', 'gridcell');
-            button.setAttribute('aria-label', `${r + 1}行${c + 1}列、閉じています`);
+            const cell = { r, c, mine: false, open: false, flagged: false, adjacent: 0, el: button };
+            button.setAttribute('aria-label', `${cellPosition(cell)}、閉じています`);
             fragment.appendChild(button);
-            cells.push({ r, c, mine: false, open: false, flagged: false, adjacent: 0, el: button });
+            game.cells.push(cell);
           }
         }
         els.board.appendChild(fragment);
+        renderLives();
         updateStatus('最初のマスを開いてください');
+        renderTimer();
         requestAnimationFrame(fitBoard);
       }
 
       function placeMines(firstIndex) {
+        const { cells, mineTotal } = game;
         const first = cells[firstIndex];
-        const candidates = cells
-          .map((cell, index) => ({ cell, index }))
-          .filter(({ cell }) => Math.abs(cell.r - first.r) > SAFE_RADIUS || Math.abs(cell.c - first.c) > SAFE_RADIUS);
+        const candidates = [];
+        cells.forEach((cell, index) => {
+          if (Math.abs(cell.r - first.r) > SAFE_RADIUS || Math.abs(cell.c - first.c) > SAFE_RADIUS) candidates.push(index);
+        });
 
         // Fisher-Yatesシャッフルで地雷位置を無作為化する。
         for (let i = candidates.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
         }
-        candidates.slice(0, mineTotal).forEach(({ index }) => { cells[index].mine = true; });
+        candidates.slice(0, mineTotal).forEach(index => { cells[index].mine = true; });
 
-        cells.forEach(cell => {
-          if (!cell.mine) cell.adjacent = neighbors(cell.r, cell.c).filter(i => cells[i].mine).length;
+        cells.forEach((cell, index) => {
+          if (!cell.mine) cell.adjacent = neighbors(index).filter(i => cells[i].mine).length;
         });
+        game.bbbv = calculate3BV();
       }
 
-      function neighbors(r, c) {
-        const result = [];
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            if (dr === 0 && dc === 0) continue;
-            const nr = r + dr;
-            const nc = c + dc;
-            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) result.push(nr * cols + nc);
+      /**
+       * 3BV（クリアに必要な最小クリック数）を求める。
+       * 空白領域1つにつき1、空白領域に接していない数字マス1つにつき1。
+       */
+      function calculate3BV() {
+        const { cells } = game;
+        const marked = new Uint8Array(cells.length);
+        let count = 0;
+        cells.forEach((cell, index) => {
+          if (cell.mine || cell.adjacent !== 0 || marked[index]) return;
+          count++;
+          const stack = [index];
+          marked[index] = 1;
+          while (stack.length) {
+            const current = stack.pop();
+            if (cells[current].adjacent !== 0) continue;
+            for (const next of neighbors(current)) {
+              if (!marked[next] && !cells[next].mine) {
+                marked[next] = 1;
+                stack.push(next);
+              }
+            }
           }
-        }
-        return result;
+        });
+        cells.forEach((cell, index) => {
+          if (!cell.mine && !marked[index]) count++;
+        });
+        return count;
+      }
+
+      /* ---------- 操作 ---------- */
+      function startGame(firstIndex) {
+        placeMines(firstIndex);
+        game.phase = 'playing';
+        game.startTime = performance.now();
+        game.timerId = setInterval(renderTimer, 250);
       }
 
       function openCell(index) {
-        if (gameOver || performance.now() < suppressClickUntil) return;
-        const cell = cells[index];
+        if (game.isOver) return;
+        const cell = game.cells[index];
         if (!cell || cell.open || cell.flagged) return;
 
-        if (firstMove) {
-          placeMines(index);
-          firstMove = false;
-          updateStatus('ゲーム中');
-        }
+        if (game.phase === 'ready') startGame(index);
+        game.actions++;
 
         if (cell.mine) {
-          cell.open = true;
-          renderCell(cell, true);
-          lives--;
-          if (lives <= 0) {
-            finish(false);
-          } else {
-            updateStatus(`地雷！ 残りライフ ${lives}`);
-          }
+          hitMine(cell);
           return;
         }
 
@@ -432,36 +849,101 @@
         const queued = new Set(queue);
         while (queue.length) {
           const currentIndex = queue.shift();
-          const current = cells[currentIndex];
+          const current = game.cells[currentIndex];
           if (current.open || current.flagged || current.mine) continue;
           current.open = true;
-          openedCount++;
+          game.openedCount++;
           renderCell(current);
           if (current.adjacent === 0) {
-            neighbors(current.r, current.c).forEach(nextIndex => {
-              if (!queued.has(nextIndex) && !cells[nextIndex].mine) {
+            for (const nextIndex of neighbors(currentIndex)) {
+              if (!queued.has(nextIndex) && !game.cells[nextIndex].mine) {
                 queued.add(nextIndex);
                 queue.push(nextIndex);
               }
-            });
+            }
           }
         }
 
-        if (openedCount === rows * cols - mineTotal) finish(true);
+        if (game.openedCount === game.safeTotal) {
+          finish(true);
+        } else {
+          sound.play('open');
+          updateStatus('ゲーム中');
+        }
+      }
+
+      function hitMine(cell) {
+        cell.open = true;
+        renderCell(cell, true);
+        game.lives--;
+        game.hits++;
+        renderLives();
+        shakeBoard();
+        if (game.lives <= 0) {
+          finish(false);
+        } else {
+          sound.play('hit');
+          updateStatus(`地雷！ 残りライフ ${game.lives}`);
+        }
       }
 
       function toggleFlag(index) {
-        if (gameOver || performance.now() < suppressClickUntil) return;
-        const cell = cells[index];
+        if (game.isOver) return;
+        const cell = game.cells[index];
         if (!cell || cell.open) return;
         cell.flagged = !cell.flagged;
-        flagCount += cell.flagged ? 1 : -1;
+        game.flagCount += cell.flagged ? 1 : -1;
         renderCell(cell);
-        updateStatus('ゲーム中');
+        sound.play(cell.flagged ? 'flag' : 'unflag');
+        updateStatus();
       }
 
+      /** 左クリック・タップ（primary）か右クリック（secondary）かでモードに応じた操作を行う。 */
+      function handleCellAction(index, secondary) {
+        const flag = game.flagMode !== secondary;
+        if (flag) toggleFlag(index);
+        else openCell(index);
+      }
+
+      function finish(won) {
+        game.phase = won ? 'won' : 'lost';
+        game.endTime = performance.now();
+        stopTimer();
+        renderTimer();
+
+        for (const cell of game.cells) {
+          if (cell.mine && !cell.flagged) {
+            if (won) {
+              // クリア時は残りの地雷にフラグを立てて表示する。
+              cell.flagged = true;
+              game.flagCount++;
+            } else {
+              cell.open = true;
+            }
+            renderCell(cell);
+          } else if (!cell.mine && cell.flagged) {
+            cell.el.classList.add('wrong-flag');
+            cell.el.innerHTML = ICON.cross;
+            cell.el.setAttribute('aria-label', `${cellPosition(cell)}、誤ったフラグ`);
+          }
+        }
+
+        if (won) {
+          sound.play('win');
+          updateStatus('クリア！');
+          showClearDialog();
+        } else {
+          sound.play('lose');
+          updateStatus('ゲームオーバー');
+        }
+      }
+
+      /* =========================================================
+       * 描画
+       * ======================================================= */
       function renderCell(cell, exploded = false) {
         const el = cell.el;
+        const position = cellPosition(cell);
         el.className = 'cell';
         el.replaceChildren();
 
@@ -470,144 +952,372 @@
           if (cell.mine) {
             el.classList.add('mine');
             if (exploded) el.classList.add('exploded');
-            el.innerHTML = mineSvg;
-            el.setAttribute('aria-label', `${cell.r + 1}行${cell.c + 1}列、地雷`);
+            el.innerHTML = ICON.mine;
+            el.setAttribute('aria-label', `${position}、地雷`);
           } else if (cell.adjacent > 0) {
             el.textContent = String(cell.adjacent);
             el.classList.add(`n${cell.adjacent}`);
-            el.setAttribute('aria-label', `${cell.r + 1}行${cell.c + 1}列、周囲の地雷${cell.adjacent}個`);
+            el.setAttribute('aria-label', `${position}、周囲の地雷${cell.adjacent}個`);
           } else {
-            el.setAttribute('aria-label', `${cell.r + 1}行${cell.c + 1}列、空白`);
+            el.setAttribute('aria-label', `${position}、空白`);
           }
         } else if (cell.flagged) {
-          el.innerHTML = flagSvg;
-          el.setAttribute('aria-label', `${cell.r + 1}行${cell.c + 1}列、フラグあり`);
+          el.innerHTML = ICON.flag;
+          el.setAttribute('aria-label', `${position}、フラグあり`);
         } else {
-          el.setAttribute('aria-label', `${cell.r + 1}行${cell.c + 1}列、閉じています`);
+          el.setAttribute('aria-label', `${position}、閉じています`);
         }
-      }
-
-      function finish(won) {
-        gameOver = true;
-        cells.forEach(cell => {
-          if (cell.mine && !cell.flagged) {
-            cell.open = true;
-            renderCell(cell);
-          } else if (!cell.mine && cell.flagged) {
-            cell.el.classList.add('wrong-flag');
-            cell.el.innerHTML = crossSvg;
-            cell.el.setAttribute('aria-label', `${cell.r + 1}行${cell.c + 1}列、誤ったフラグ`);
-          }
-        });
-        updateStatus(won ? 'クリア！' : 'ゲームオーバー');
       }
 
       function renderLives() {
-        els.lives.replaceChildren();
-        for (let i = 0; i < maxLives; i++) {
+        const hearts = [];
+        for (let i = 0; i < game.maxLives; i++) {
           const span = document.createElement('span');
           span.className = 'heart';
-          span.setAttribute('aria-hidden', 'true');
-          const active = i < lives;
-          span.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 21s-7.2-4.5-9.5-9C.6 8.4 2.6 4.5 6.5 4.1c2.2-.2 4.1.9 5.5 2.7 1.4-1.8 3.3-2.9 5.5-2.7 3.9.4 5.9 4.3 4 7.9C19.2 16.5 12 21 12 21z" fill="${active ? '#d50000' : '#a8a8a8'}" stroke="${active ? '#a40000' : '#777777'}" stroke-width="1"/></svg>`;
-          els.lives.appendChild(span);
+          span.innerHTML = ICON.heart(i < game.lives);
+          hearts.push(span);
         }
-        els.lives.parentElement.setAttribute('aria-label', `残りライフ ${lives} / ${maxLives}`);
+        els.lives.replaceChildren(...hearts);
+        els.livesWrap.setAttribute('aria-label', `残りライフ ${game.lives} / ${game.maxLives}`);
       }
 
       function updateStatus(message) {
-        els.mineCount.textContent = String(mineTotal);
-        els.flagCount.textContent = String(flagCount);
-        els.remainingCount.textContent = String(Math.max(0, mineTotal - flagCount));
-        renderLives();
+        els.mineCount.textContent = String(game.mineTotal);
+        els.flagCount.textContent = String(game.flagCount);
+        els.remainingCount.textContent = String(Math.max(0, game.mineTotal - game.flagCount));
         if (message) els.message.textContent = message;
       }
 
+      function renderTimer() {
+        els.timer.textContent = formatTime(game.elapsed);
+      }
+
+      function stopTimer() {
+        clearInterval(game.timerId);
+        game.timerId = 0;
+      }
+
+      function shakeBoard() {
+        els.viewport.classList.remove('shake');
+        void els.viewport.offsetWidth; // アニメーションを再始動する
+        els.viewport.classList.add('shake');
+      }
+
+      function setFlagMode(on, { silent = false } = {}) {
+        game.flagMode = on;
+        els.modeOpen.setAttribute('aria-pressed', String(!on));
+        els.modeFlag.setAttribute('aria-pressed', String(on));
+        els.viewport.classList.toggle('flag-mode', on);
+        if (!silent) sound.play(on ? 'modeOn' : 'modeOff');
+      }
+
+      function renderSoundToggle() {
+        const on = sound.enabled;
+        els.soundToggle.innerHTML = on ? ICON.soundOn : ICON.soundOff;
+        els.soundToggle.setAttribute('aria-pressed', String(on));
+        els.soundToggle.setAttribute('aria-label', on ? '効果音：オン' : '効果音：オフ');
+      }
+
+      /* =========================================================
+       * クリア演出
+       * ======================================================= */
+      function recordKey() {
+        return `${game.rows}x${game.cols}/${game.mineRate}%/L${game.maxLives}`;
+      }
+
+      function saveBestTime(time) {
+        const records = storage.get(STORAGE_KEY.best, {});
+        const key = recordKey();
+        const previous = records[key];
+        const isNew = previous === undefined || time < previous;
+        if (isNew) {
+          records[key] = time;
+          storage.set(STORAGE_KEY.best, records);
+        }
+        return { best: isNew ? time : previous, isNew, hadPrevious: previous !== undefined };
+      }
+
+      function showClearDialog() {
+        const time = game.elapsed;
+        const seconds = time / 1000;
+        const { best, isNew, hadPrevious } = saveBestTime(time);
+
+        const stats = [
+          ['盤面', `${game.rows} × ${game.cols}（${game.rows * game.cols}マス）`],
+          ['地雷', `${game.mineTotal}個（${game.mineRate}%）`],
+          ['残りライフ', `${game.lives} / ${game.maxLives}（被弾 ${game.hits}回）`],
+          ['操作回数', `${game.actions}回`],
+          ['3BV', `${game.bbbv}`],
+          ['3BV/秒', seconds > 0 ? (game.bbbv / seconds).toFixed(2) : '—'],
+          ['自己ベスト', formatTime(best, true)]
+        ];
+
+        els.clearTime.textContent = formatTime(time, true);
+        els.newRecord.hidden = !(isNew && hadPrevious);
+        els.clearStats.replaceChildren(...stats.flatMap(([term, value]) => {
+          const dt = document.createElement('dt');
+          const dd = document.createElement('dd');
+          dt.textContent = term;
+          dd.textContent = value;
+          return [dt, dd];
+        }));
+
+        els.clearDialog.showModal();
+        els.dialogRetry.focus();
+        confetti.start();
+      }
+
+      const confetti = (() => {
+        const COLORS = ['#0017c1', '#d50000', '#e8a200', '#087f23', '#7b1fa2', '#00a3bf'];
+        const ctx = els.confetti.getContext('2d');
+        let pieces = [];
+        let frameId = 0;
+        let lastTime = 0;
+
+        function resize() {
+          const dpr = window.devicePixelRatio || 1;
+          const { clientWidth: w, clientHeight: h } = els.confetti;
+          els.confetti.width = w * dpr;
+          els.confetti.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function spawn(width, height) {
+          const count = Math.min(220, Math.round(width / 5));
+          pieces = Array.from({ length: count }, () => ({
+            x: Math.random() * width,
+            y: -20 - Math.random() * height * 0.6,
+            w: 6 + Math.random() * 6,
+            h: 8 + Math.random() * 8,
+            vx: (Math.random() - 0.5) * 120,
+            vy: 120 + Math.random() * 180,
+            rotation: Math.random() * Math.PI,
+            spin: (Math.random() - 0.5) * 10,
+            sway: Math.random() * Math.PI * 2,
+            color: COLORS[Math.floor(Math.random() * COLORS.length)]
+          }));
+        }
+
+        function frame(time) {
+          const dt = Math.min(0.05, (time - lastTime) / 1000 || 0);
+          lastTime = time;
+          const { clientWidth: w, clientHeight: h } = els.confetti;
+          ctx.clearRect(0, 0, w, h);
+          let alive = 0;
+          for (const p of pieces) {
+            p.sway += dt * 3;
+            p.x += (p.vx + Math.sin(p.sway) * 40) * dt;
+            p.y += p.vy * dt;
+            p.rotation += p.spin * dt;
+            if (p.y > h + 20) continue;
+            alive++;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.sway)));
+            ctx.restore();
+          }
+          frameId = alive > 0 ? requestAnimationFrame(frame) : 0;
+        }
+
+        return {
+          start() {
+            this.stop();
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            resize();
+            spawn(els.confetti.clientWidth, els.confetti.clientHeight);
+            lastTime = performance.now();
+            frameId = requestAnimationFrame(frame);
+          },
+          stop() {
+            cancelAnimationFrame(frameId);
+            frameId = 0;
+            ctx.clearRect(0, 0, els.confetti.width, els.confetti.height);
+          }
+        };
+      })();
+
+      /* =========================================================
+       * 表示範囲（拡大縮小・移動）
+       * ======================================================= */
       function applyTransform() {
-        els.board.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+        els.board.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
       }
 
       function fitBoard() {
-        const viewportRect = els.viewport.getBoundingClientRect();
-        const boardWidth = cols * CELL_SIZE;
-        const boardHeight = rows * CELL_SIZE;
+        const rect = els.viewport.getBoundingClientRect();
+        const boardWidth = game.cols * CELL_SIZE;
+        const boardHeight = game.rows * CELL_SIZE;
         const padding = 20;
-        const fitX = Math.max(1, viewportRect.width - padding * 2) / boardWidth;
-        const fitY = Math.max(1, viewportRect.height - padding * 2) / boardHeight;
-        scale = clamp(Math.min(fitX, fitY, 1), MIN_SCALE, MAX_SCALE);
-        translateX = (viewportRect.width - boardWidth * scale) / 2;
-        translateY = (viewportRect.height - boardHeight * scale) / 2;
+        const fitX = Math.max(1, rect.width - padding * 2) / boardWidth;
+        const fitY = Math.max(1, rect.height - padding * 2) / boardHeight;
+        view.scale = clamp(Math.min(fitX, fitY, 1), MIN_SCALE, MAX_SCALE);
+        view.x = (rect.width - boardWidth * view.scale) / 2;
+        view.y = (rect.height - boardHeight * view.scale) / 2;
         applyTransform();
       }
 
-      els.board.addEventListener('click', event => {
-        const cell = event.target.closest('.cell');
-        if (cell) openCell(Number(cell.dataset.index));
-      });
-
-      els.board.addEventListener('contextmenu', event => {
-        const cell = event.target.closest('.cell');
-        if (!cell) return;
-        event.preventDefault();
-        toggleFlag(Number(cell.dataset.index));
-      });
-
-      els.viewport.addEventListener('wheel', event => {
-        event.preventDefault();
-        const rect = els.viewport.getBoundingClientRect();
-        const pointerX = event.clientX - rect.left;
-        const pointerY = event.clientY - rect.top;
-        const oldScale = scale;
-        const factor = Math.exp(-event.deltaY * 0.0015);
-        scale = clamp(scale * factor, MIN_SCALE, MAX_SCALE);
-
-        // ポインター位置の盤面座標を維持したまま拡大縮小する。
-        const boardX = (pointerX - translateX) / oldScale;
-        const boardY = (pointerY - translateY) / oldScale;
-        translateX = pointerX - boardX * scale;
-        translateY = pointerY - boardY * scale;
+      /** 画面上の点 (px, py) が指す盤面座標を保ったまま拡大率を変える。 */
+      function zoomAt(px, py, nextScale, anchor = null) {
+        const from = anchor ?? { x: (px - view.x) / view.scale, y: (py - view.y) / view.scale };
+        view.scale = clamp(nextScale, MIN_SCALE, MAX_SCALE);
+        view.x = px - from.x * view.scale;
+        view.y = py - from.y * view.scale;
         applyTransform();
-      }, { passive: false });
+      }
+
+      function viewportPoint(clientX, clientY) {
+        const rect = els.viewport.getBoundingClientRect();
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      /* ---------- ポインター（マウス・タッチ・ペン） ---------- */
+      const pointers = new Map();
+      let drag = null;
+      let pinch = null;
+      let suppressClickUntil = 0;
+
+      function pinchMetrics() {
+        const [a, b] = [...pointers.values()];
+        const mid = viewportPoint((a.x + b.x) / 2, (a.y + b.y) / 2);
+        return { distance: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid };
+      }
 
       els.viewport.addEventListener('pointerdown', event => {
-        if (event.button !== 0) return;
-        drag = {
-          pointerId: event.pointerId,
-          startX: event.clientX,
-          startY: event.clientY,
-          originX: translateX,
-          originY: translateY,
-          moved: false
-        };
-        // Pointer capture is deliberately not used here. Keeping the original
-        // cell as the click target allows an ordinary left click to open it.
-        els.viewport.classList.add('dragging');
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+        if (pointers.size === 2) {
+          // 2本指になったらドラッグをやめてピンチ操作に切り替える。
+          const { distance, mid } = pinchMetrics();
+          pinch = {
+            startDistance: distance,
+            startScale: view.scale,
+            anchor: { x: (mid.x - view.x) / view.scale, y: (mid.y - view.y) / view.scale }
+          };
+          drag = null;
+          els.viewport.classList.remove('dragging');
+          return;
+        }
+
+        if (pointers.size === 1) {
+          drag = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            originX: view.x,
+            originY: view.y,
+            moved: false
+          };
+          // Pointer capture は使わない。押したマスを click の対象のまま残すため。
+          els.viewport.classList.add('dragging');
+        }
       });
 
       els.viewport.addEventListener('pointermove', event => {
+        if (!pointers.has(event.pointerId)) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+        if (pinch && pointers.size >= 2) {
+          const { distance, mid } = pinchMetrics();
+          zoomAt(mid.x, mid.y, pinch.startScale * distance / pinch.startDistance, pinch.anchor);
+          return;
+        }
+
         if (!drag || event.pointerId !== drag.pointerId) return;
         const dx = event.clientX - drag.startX;
         const dy = event.clientY - drag.startY;
-        if (Math.hypot(dx, dy) > 5) drag.moved = true;
+        if (!drag.moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) drag.moved = true;
         if (drag.moved) {
-          translateX = drag.originX + dx;
-          translateY = drag.originY + dy;
+          view.x = drag.originX + dx;
+          view.y = drag.originY + dy;
           applyTransform();
         }
       });
 
-      function endDrag(event) {
-        if (!drag || event.pointerId !== drag.pointerId) return;
-        if (drag.moved) suppressClickUntil = performance.now() + 100;
-        drag = null;
-        els.viewport.classList.remove('dragging');
+      function endPointer(event) {
+        if (!pointers.delete(event.pointerId)) return;
+        if (pinch) {
+          // ピンチ終了直後に指を離したマスが開かないようにする。
+          suppressClickUntil = performance.now() + 300;
+          if (pointers.size < 2) pinch = null;
+        }
+        if (drag && event.pointerId === drag.pointerId) {
+          if (drag.moved) suppressClickUntil = performance.now() + 100;
+          drag = null;
+        }
+        if (pointers.size === 0) els.viewport.classList.remove('dragging');
       }
 
-      els.viewport.addEventListener('pointerup', endDrag);
-      els.viewport.addEventListener('pointercancel', endDrag);
-      els.newGame.addEventListener('click', createGame);
-      window.addEventListener('resize', () => { if (!drag) fitBoard(); });
+      els.viewport.addEventListener('pointerup', endPointer);
+      els.viewport.addEventListener('pointercancel', endPointer);
 
+      els.viewport.addEventListener('wheel', event => {
+        event.preventDefault();
+        const { x, y } = viewportPoint(event.clientX, event.clientY);
+        zoomAt(x, y, view.scale * Math.exp(-event.deltaY * 0.0015));
+      }, { passive: false });
+
+      /* =========================================================
+       * イベント
+       * ======================================================= */
+      function cellIndexFromEvent(event) {
+        const cell = event.target.closest('.cell');
+        return cell ? Number(cell.dataset.index) : null;
+      }
+
+      els.board.addEventListener('click', event => {
+        const index = cellIndexFromEvent(event);
+        if (index === null || performance.now() < suppressClickUntil) return;
+        handleCellAction(index, false);
+      });
+
+      els.board.addEventListener('contextmenu', event => {
+        const index = cellIndexFromEvent(event);
+        if (index === null) return;
+        event.preventDefault();
+        // タッチの長押しで出るコンテキストメニューは操作として扱わない。
+        if (performance.now() < suppressClickUntil || event.pointerType === 'touch') return;
+        handleCellAction(index, true);
+      });
+
+      els.modeOpen.innerHTML = `${ICON.shovel}<span>開く</span>`;
+      els.modeFlag.innerHTML = `${ICON.smallFlag}<span>フラグ</span>`;
+      els.modeOpen.addEventListener('click', () => { if (game.flagMode) setFlagMode(false); });
+      els.modeFlag.addEventListener('click', () => { if (!game.flagMode) setFlagMode(true); });
+
+      els.soundToggle.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        renderSoundToggle();
+        sound.play('modeOn');
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.target instanceof HTMLInputElement || els.clearDialog.open) return;
+        if (event.key === 'f' || event.key === 'F') {
+          event.preventDefault();
+          setFlagMode(!game.flagMode);
+        }
+      });
+
+      els.newGame.addEventListener('click', createGame);
+      els.dialogClose.addEventListener('click', () => els.clearDialog.close());
+      els.dialogRetry.addEventListener('click', () => {
+        els.clearDialog.close();
+        createGame();
+      });
+      els.clearDialog.addEventListener('close', () => confetti.stop());
+      els.clearDialog.addEventListener('click', event => {
+        // カード外（背景）のクリックで閉じる。
+        if (event.target === els.clearDialog || event.target === els.confetti) els.clearDialog.close();
+      });
+
+      window.addEventListener('resize', () => { if (!drag && !pinch) fitBoard(); });
+
+      renderSoundToggle();
+      setFlagMode(false, { silent: true });
       createGame();
     })();
   </script>
